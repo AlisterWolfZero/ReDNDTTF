@@ -1,0 +1,455 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S.T.A.R.S. Terminal</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07110f;color:#a8ffb0;font-family:monospace;font-size:12px}
+    button,input,textarea,select{font-family:monospace}
+    .app{height:100vh;width:100vw;display:flex;background:radial-gradient(circle at center,#1d3832 0,#07110f 72%)}
+    .side{width:54px;background:rgba(0,0,0,.35);border-right:1px solid #2e5c4a;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:7px}
+    .nav{height:38px;border:1px solid #2e5c4a;background:#10241f;color:#4dcc6a;cursor:pointer;font-size:11px}
+    .nav.active,.nav:hover{color:#a8ffb0;border-color:#4dcc6a;box-shadow:0 0 10px rgba(77,204,106,.35)}
+    .main{flex:1;position:relative;padding:10px;overflow:hidden}
+    .tab{display:none;height:100%;overflow:auto}
+    .tab.active{display:block}
+    .title{letter-spacing:3px;color:#a8ffb0;text-shadow:0 0 12px rgba(168,255,176,.35);font-size:18px;margin:0 0 8px}
+    .panel{border:1px solid #2e5c4a;background:rgba(0,0,0,.22);padding:7px;margin-bottom:8px}
+    .panel h3{font-size:13px;letter-spacing:1.5px;margin:0 0 6px;color:#a8ffb0}
+    .row{display:flex;gap:6px;align-items:center;margin-bottom:5px}
+    .row label{min-width:70px;color:#4dcc6a}
+    .input,textarea,select{background:#132b26;border:1px solid #2e5c4a;color:#a8ffb0;padding:4px;outline:none;width:100%;font-size:12px}
+    textarea{resize:none;min-height:82px}
+    .btn{background:#10241f;border:1px solid #4dcc6a;color:#a8ffb0;padding:5px 9px;cursor:pointer;font-size:11px}
+    .login{width:380px;max-width:90%;margin:18vh auto;text-align:center}
+    .login .row label{text-align:right}
+    .error{height:18px;color:#ff6060;letter-spacing:2px}
+    .cols{display:flex;gap:9px;height:calc(100% - 34px)}
+    .col{flex:1;min-width:0;overflow:auto}
+    .col.mid{flex:.82}
+    .statline{display:flex;gap:5px}
+    .stat{border:1px solid #2e5c4a;background:rgba(0,0,0,.18);padding:4px;text-align:center;flex:1;min-width:0}
+    .stat span{display:block;color:#4dcc6a;font-size:10px}
+    .stat input{font-size:16px;text-align:center;background:transparent;border:0;color:#a8ffb0;width:100%;padding:0}
+    .checks label{display:block;margin:3px 0;color:#4dcc6a;font-size:11px}
+    .checks input{margin-right:4px}
+    .small{font-size:10px;color:#4dcc6a}
+    .save-msg{color:#a8ffb0;height:16px}
+    .day-list{display:flex;flex-wrap:wrap;gap:6px}
+    .day{width:70px;height:48px}
+    /* HP Bar */
+    .hp-bar-wrap{margin:6px 0 4px;height:22px;background:#07110f;border:1px solid #2e5c4a;position:relative;overflow:hidden}
+    .hp-bar-fill{height:100%;width:100%;transition:width .25s,background-color .25s}
+    .hp-bar-fill.fine{background:#4dcc6a}
+    .hp-bar-fill.caution{background:#e8a020}
+    .hp-bar-fill.danger{background:#e83030}
+    .hp-bar-label{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:2px;color:#07110f;mix-blend-mode:difference}
+    #ecg-status{display:inline-block;letter-spacing:2px;font-size:11px;margin-top:2px}
+    #ecg-status.fine{color:#4dcc6a}
+    #ecg-status.caution{color:#e8a020}
+    #ecg-status.danger{color:#e83030}
+    /* Inventario */
+    .inv-layout{height:calc(100% - 34px);display:grid;grid-template-columns:1fr 260px;gap:9px;min-height:0}
+    .inv-grid-wrap{border:1px solid #2e5c4a;background:rgba(0,0,0,.20);padding:8px;overflow:auto}
+    .inv-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+    .inv-slot{height:88px;border:1px solid #2e5c4a;background:rgba(0,0,0,.24);cursor:pointer;position:relative;padding:5px;color:#8eea96;overflow:hidden}
+    .inv-slot:hover,.inv-slot.active{border-color:#a8ffb0;box-shadow:inset 0 0 10px rgba(77,204,106,.16)}
+    .inv-num{position:absolute;top:4px;left:5px;color:#4dcc6a;font-size:10px}
+    .inv-icon{font-size:22px;text-align:center;margin-top:15px;line-height:24px}
+    .inv-name{text-align:center;font-size:10px;line-height:11px;white-space:normal;margin-top:3px}
+    .inv-qty{position:absolute;right:4px;bottom:3px;width:38px;background:#07110f;border:1px solid #2e5c4a;color:#a8ffb0;text-align:center;font-size:11px;padding:2px}
+    .inv-qty[readonly]{border:0;background:transparent;color:#a8ffb0}
+    .inv-detail{border:1px solid #2e5c4a;background:rgba(0,0,0,.22);padding:9px;overflow:auto}
+    .detail-icon{height:92px;border:1px solid #2e5c4a;background:rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;font-size:42px;margin-bottom:8px}
+    .detail-name{font-size:16px;color:#a8ffb0;margin-bottom:8px}
+    .detail-line{display:flex;justify-content:space-between;border-bottom:1px solid rgba(46,92,74,.45);padding:5px 0;gap:8px}
+    .detail-line b{color:#4dcc6a;font-weight:normal}
+    .detail-desc{margin-top:10px;color:#7edb87;line-height:1.35;font-size:11px}
+    .amount-note{font-size:10px;color:#e8a020;margin-top:6px}
+    .lir-box{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#4dcc6a;font-size:11px;letter-spacing:1px}
+    .lir-input{width:110px;background:#07110f;border:1px solid #2e5c4a;color:#a8ffb0;padding:4px;text-align:right;font-size:12px}
+    @media(max-width:900px){html,body{font-size:11px}.cols{gap:6px}.row label{min-width:58px}.panel{padding:6px}.inv-layout{grid-template-columns:1fr 220px}.inv-grid{grid-template-columns:repeat(6,1fr);gap:5px}.inv-slot{height:76px}.inv-icon{font-size:18px;margin-top:14px}.inv-name{font-size:9px}.stat input{font-size:14px}.title{font-size:16px}}
+    @media(max-width:700px){.cols,.inv-layout{display:block}.col,.inv-detail{width:100%;height:auto}.side{width:46px}.inv-grid{grid-template-columns:repeat(3,1fr)}.inv-slot{height:76px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="side">
+      <button class="nav active" data-tab="login">LOG</button>
+      <button class="nav" data-tab="character">CHR</button>
+      <button class="nav" data-tab="inventory">INV</button>
+      <button class="nav" data-tab="notes">NTS</button>
+    </div>
+    <div class="main">
+
+      <div class="tab active" id="tab-login">
+        <div class="login panel">
+          <h1 class="title">WELCOME AGENT</h1>
+          <div class="row"><label>username:</label><input class="input" id="username" autocomplete="off"></div>
+          <div class="row"><label>password:</label><input class="input" id="password" type="password"></div>
+          <div class="error" id="login-error"></div>
+          <button class="btn" id="login-btn">ENTER</button>
+        </div>
+      </div>
+
+      <div class="tab" id="tab-character">
+        <h2 class="title">AGENT FILE</h2>
+        <div class="cols">
+          <div class="col">
+            <div class="panel">
+              <div class="row"><label>Agent</label><input class="input" id="char-name"></div>
+              <div class="row"><label>Class</label><input class="input" id="char-class"></div>
+              <div class="row"><label>Level</label><input class="input" id="char-level" type="number" min="1" max="20"></div>
+            </div>
+            <div class="panel"><div class="statline">
+              <div class="stat"><span>AC</span><input id="char-ac" type="number"></div>
+              <div class="stat"><span>INI</span><input id="char-ini" type="number"></div>
+              <div class="stat"><span>SPEED</span><input id="char-speed" type="number"></div>
+            </div></div>
+            <div class="panel checks" id="skill-box"><h3>SKILLS</h3></div>
+          </div>
+          <div class="col mid">
+            <div class="panel">
+              <h3>HP</h3>
+              <div class="row">
+                <label>HP</label>
+                <input class="input" id="hp-current" type="number">
+                <span>/</span>
+                <input class="input" id="hp-max" type="number">
+              </div>
+              <div class="hp-bar-wrap">
+                <div class="hp-bar-fill fine" id="hp-bar"></div>
+                <div class="hp-bar-label" id="hp-bar-label">FINE</div>
+              </div>
+              <div id="ecg-status" class="small fine">FINE</div>
+            </div>
+            <div class="panel"><h3>ATTRIBUTES</h3><div class="statline" id="attr-box"></div></div>
+          </div>
+          <div class="col">
+            <div class="panel checks" id="infection-box"><h3>INFECTION</h3></div>
+            <div class="panel checks" id="condition-box"><h3>STATUS</h3></div>
+            <div class="panel">
+              <h3>FEATS / ABILITIES</h3>
+              <div class="row"><label>Ability 1</label><input class="input ability-title" data-index="0" placeholder="Nombre"></div>
+              <textarea class="ability-desc" data-index="0" placeholder="Descripcion / efecto"></textarea>
+              <div class="row"><label>Ability 2</label><input class="input ability-title" data-index="1" placeholder="Nombre"></div>
+              <textarea class="ability-desc" data-index="1" placeholder="Descripcion / efecto"></textarea>
+              <div class="row"><label>Ability 3</label><input class="input ability-title" data-index="2" placeholder="Nombre"></div>
+              <textarea class="ability-desc" data-index="2" placeholder="Descripcion / efecto"></textarea>
+            </div>
+            <button class="btn" id="save-character">SAVE CHANGES</button>
+            <div class="save-msg" id="char-msg"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab" id="tab-inventory">
+        <h2 class="title">TACTICAL INVENTORY</h2>
+        <div class="inv-layout">
+          <div class="inv-grid-wrap">
+            <div class="lir-box"><span>FUNDS</span><span><input class="lir-input" id="lir-money" type="number" min="0" value="0"> LIR</span></div>
+            <div class="inv-grid" id="inventory-grid"></div>
+          </div>
+          <div class="inv-detail">
+            <h3>ITEM DETAILS</h3>
+            <div class="detail-icon" id="detail-icon">+</div>
+            <div class="detail-name" id="detail-name">Select an item</div>
+            <div id="detail-lines"></div>
+            <div class="detail-desc" id="detail-desc">Click a slot to see details.</div>
+            <div class="amount-note" id="amount-note"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab" id="tab-notes">
+        <h2 class="title">NOTES & DOCS</h2>
+        <div class="cols">
+          <div class="col panel"><h3>DAYS</h3><div class="day-list" id="day-list"></div></div>
+          <div class="col panel">
+            <h3 id="note-title">DAY 1</h3>
+            <textarea id="note-text"></textarea><br>
+            <button class="btn" id="save-note">SAVE NOTE</button>
+            <div class="save-msg" id="note-msg"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    var PASSWORD='chucho';
+    var KEY='stars_tts_v6';
+    var currentUser=null;
+    var currentDay='1';
+    var selectedItem=0;
+    var profileCache=null;
+
+    var skills=['Athletics','Acrobatics','Sleight of hand','Stealth','History','Investigation','Nature','Animal Handling','Insight','Medicine','Perception','Survival','Deception','Intimidation','Persuasion'];
+    var attrs=['STR','DEX','CON','INT','PER','CHA'];
+    var conditions=['Hurt','Bleeding','Scared','Weak'];
+    var infDesc={1:'- 1 attack rolls',2:'- 1 in all rolls',3:'- 2 in all rolls',4:'- 3 in all rolls',5:'DEAD'};
+    var condDesc={Hurt:'- 15 speed',Bleeding:'- 1 HP/turn',Scared:'- 2 attacks',Weak:'- 1 all rolls'};
+
+    var items=[
+      {id:'vp70',name:'VP70 (9mm)',icon:'[P]',type:'Handgun',qty:1,editable:true,damage:'1d8+DEX',crit:'x2',mag:'15',range:'20m',desc:'9mm semi-auto pistol.'},
+      {id:'rem870',name:'Remington 870',icon:'[SG]',type:'Shotgun',qty:0,editable:true,damage:'2d6+STR',crit:'x2',mag:'6',range:'10m cone',desc:'Pump-action shotgun.'},
+      {id:'tac50',name:'TAC-50',icon:'[RF]',type:'Rifle',qty:0,editable:true,damage:'2d8+DEX',crit:'x2',mag:'5',range:'30m',desc:'High power precision rifle.'},
+      {id:'magnum',name:'.357 Magnum',icon:'[M]',type:'Magnum',qty:0,editable:true,damage:'2d10+DEX',crit:'x3',mag:'6',range:'15m',desc:'Heavy revolver.'},
+      {id:'knife',name:'Combat Knife',icon:'[/]',type:'Melee',qty:1,editable:true,damage:'1d4+STR',crit:'x4',mag:'—',range:'Melee',desc:'Military combat knife.'},
+      {id:'dagger',name:'Dagger',icon:'[/]',type:'Melee',qty:0,editable:true,damage:'1d6+STR',crit:'x4',mag:'—',range:'Melee',desc:'Small concealable blade.'},
+      {id:'handgun_ammo',name:'Handgun Ammo',icon:'|||',type:'Ammo',qty:30,editable:true,damage:'—',roll:'Bonus',crit:'—',mag:'9mm',range:'—',desc:'9mm ammunition.'},
+      {id:'shotgun_ammo',name:'Shotgun Ammo',icon:'|||',type:'Ammo',qty:0,editable:true,damage:'—',roll:'Bonus',crit:'—',mag:'Shells',range:'—',desc:'Shotgun shells.'},
+      {id:'rifle_ammo',name:'Rifle Ammo',icon:'|||',type:'Ammo',qty:0,editable:true,damage:'—',roll:'Bonus',crit:'—',mag:'Rifle',range:'—',desc:'Rifle ammunition.'},
+      {id:'magnum_ammo',name:'Magnum Ammo',icon:'|||',type:'Ammo',qty:0,editable:true,damage:'—',roll:'Bonus',crit:'—',mag:'Magnum',range:'—',desc:'Magnum ammunition.'},
+      {id:'flash_grenade',name:'Flash Grenade',icon:'[F]',type:'Grenade',qty:0,editable:true,damage:'Blind/Stun',crit:'—',mag:'—',range:'Throw 5m',desc:'Roll to resist blindness or stun.'},
+      {id:'fire_grenade',name:'Incendiary Grenade',icon:'[I]',type:'Grenade',qty:0,editable:true,damage:'2d6/turn',crit:'—',mag:'—',range:'Throw 3m',desc:'Creates fire in area.'},
+      {id:'grenade',name:'Grenade',icon:'[G]',type:'Grenade',qty:0,editable:true,damage:'3d6 expl.',crit:'—',mag:'—',range:'Throw 6m',desc:'Standard explosive.'},
+      {id:'first_aid',name:'First Aid Spray',icon:'[+]',type:'Medical',qty:0,editable:true,damage:'Heal All',crit:'—',mag:'—',range:'Self/adj',desc:'Restores all HP.'},
+      {id:'green_herb',name:'Green Herb',icon:'[GH]',type:'Herb',qty:0,editable:true,damage:'Heal 5HP',crit:'—',mag:'—',range:'Self/adj',desc:'Basic healing herb.'},
+      {id:'red_herb',name:'Red Herb',icon:'[RH]',type:'Herb',qty:0,editable:true,damage:'Enhancer',crit:'—',mag:'—',range:'—',desc:'Enhances another herb.'},
+      {id:'yellow_herb',name:'Yellow Herb',icon:'[YH]',type:'Herb',qty:0,editable:true,damage:'Enhancer',crit:'—',mag:'—',range:'—',desc:'Enhances another herb.'},
+      {id:'antiviral',name:'Antiviral',icon:'[AV]',type:'Medical',qty:0,editable:true,damage:'- Infect',crit:'—',mag:'—',range:'Self/adj',desc:'Reduces infection.'},
+      {id:'gr_herb',name:'G+R Herb',icon:'[GR]',type:'Herb',qty:0,editable:true,damage:'Heal 15HP',crit:'—',mag:'—',range:'Self/adj',desc:'Combined herb. Restore 15 HP.'},
+      {id:'gry_herb',name:'G+R+Y Herb',icon:'[GRY]',type:'Herb',qty:0,editable:true,damage:'Heal All',crit:'—',mag:'—',range:'Self/adj',desc:'Combined herb. Restore all HP.'},
+      {id:'small_gem',name:'Small Gem',icon:'[S$]',type:'Treasure',qty:0,editable:true,damage:'—',crit:'—',mag:'—',range:'—',value:200,desc:'Sell for 200 LIR.'},
+      {id:'medium_gem',name:'Medium Gem',icon:'[M$]',type:'Treasure',qty:0,editable:true,damage:'—',crit:'—',mag:'—',range:'—',value:500,desc:'Sell for 500 LIR.'},
+      {id:'big_gem',name:'Big Gem',icon:'[B$]',type:'Treasure',qty:0,editable:true,damage:'—',crit:'—',mag:'—',range:'—',value:1000,desc:'Sell for 1000 LIR.'},
+      {id:'treasure',name:'Treasure',icon:'[$$]',type:'Treasure',qty:0,editable:true,damage:'—',crit:'—',mag:'—',range:'—',value:2000,desc:'Sell for 2000 LIR.'}
+    ];
+
+    function $(id){return document.getElementById(id);}
+
+    function defaultInv(){var q={};for(var i=0;i<items.length;i++)q[items[i].id]=items[i].qty;return q;}
+
+    function readAll(){try{var r=localStorage.getItem(KEY);return r?JSON.parse(r):{};}catch(e){return {};}}
+
+    function loadProfileFromStorage(name){
+      var u=readAll();
+      if(!u[name]){
+        var p={character:{name:name,cls:'SURVIVOR',level:1,ac:10,ini:0,speed:30,hpCur:10,hpMax:10,attrs:{},skills:{},infection:0,conditions:{},abilities:[{title:'ABILITY 1',desc:''},{title:'ABILITY 2',desc:''},{title:'ABILITY 3',desc:''}]},inventory:{qty:defaultInv(),money:0},notes:{}};
+        for(var i=0;i<attrs.length;i++)p.character.attrs[attrs[i]]=10;
+        u[name]=p;localStorage.setItem(KEY,JSON.stringify(u));return p;
+      }
+      var p=u[name];
+      if(!p.inventory)p.inventory={qty:defaultInv(),money:0};
+      if(!p.inventory.qty)p.inventory.qty=defaultInv();
+      if(p.inventory.money===undefined)p.inventory.money=0;
+      return p;
+    }
+
+    function persist(){var u=readAll();u[currentUser]=profileCache;localStorage.setItem(KEY,JSON.stringify(u));}
+
+    var tabEls=document.querySelectorAll('.tab');
+    var navEls=document.querySelectorAll('.nav');
+
+    function show(tab){
+      for(var i=0;i<tabEls.length;i++)tabEls[i].classList.remove('active');
+      var el=$('tab-'+tab);if(el)el.classList.add('active');
+      for(var j=0;j<navEls.length;j++)navEls[j].classList.toggle('active',navEls[j].getAttribute('data-tab')===tab);
+      if(tab==='character')loadCharacter();
+      else if(tab==='inventory')loadInventory();
+      else if(tab==='notes')loadNotes();
+    }
+
+    function handleLogin(){
+      var name=$('username').value.replace(/^\s+|\s+$/g,'');
+      var pass=$('password').value.replace(/^\s+|\s+$/g,'').toLowerCase();
+      if(!name||!pass){$('login-error').innerHTML='ENTER CREDENTIALS';return;}
+      if(pass!==PASSWORD){$('login-error').innerHTML='ACCESS DENIED';return;}
+      currentUser=name;
+      profileCache=loadProfileFromStorage(name);
+      $('login-error').innerHTML='VERIFIED';
+      show('character');
+    }
+
+    function updateHPBar(){
+      var cur=parseInt($('hp-current').value,10)||0;
+      var max=parseInt($('hp-max').value,10)||1;
+      var pct=Math.max(0,Math.min(1,cur/max));
+      var cls=pct<=.25?'danger':pct<=.5?'caution':'fine';
+      var lbl=pct<=.25?'DANGER':pct<=.5?'CAUTION':'FINE';
+      var bar=$('hp-bar');
+      bar.style.width=Math.round(pct*100)+'%';
+      bar.className='hp-bar-fill '+cls;
+      $('ecg-status').className='small '+cls;
+      $('ecg-status').innerHTML=lbl;
+      $('hp-bar-label').innerHTML=lbl;
+    }
+
+    function loadCharacter(){
+      if(!currentUser)return;
+      var c=profileCache.character;
+      $('char-name').value=c.name||currentUser;
+      $('char-class').value=c.cls||'';
+      $('char-level').value=c.level||1;
+      $('char-ac').value=c.ac||10;
+      $('char-ini').value=c.ini||0;
+      $('char-speed').value=c.speed||30;
+      $('hp-current').value=c.hpCur||0;
+      $('hp-max').value=c.hpMax||1;
+      var a=document.querySelectorAll('.attr');
+      for(var i=0;i<a.length;i++){var k=a[i].getAttribute('data-key');a[i].value=(c.attrs&&c.attrs[k])||10;updateMod(k,a[i].value);}
+      var sk=document.querySelectorAll('.skill');
+      for(var j=0;j<sk.length;j++)sk[j].checked=!!(c.skills&&c.skills[sk[j].getAttribute('data-key')]);
+      var inf=document.querySelectorAll('.infection');
+      for(var l=0;l<inf.length;l++)inf[l].checked=parseInt(inf[l].getAttribute('data-level'),10)<=(c.infection||0);
+      var co=document.querySelectorAll('.cond');
+      for(var m=0;m<co.length;m++)co[m].checked=!!(c.conditions&&c.conditions[co[m].getAttribute('data-key')]);
+      var abs=c.abilities||[];
+      var ats=document.querySelectorAll('.ability-title');
+      var ads=document.querySelectorAll('.ability-desc');
+      for(var n=0;n<3;n++){if(ats[n])ats[n].value=(abs[n]&&abs[n].title)||('ABILITY '+(n+1));if(ads[n])ads[n].value=(abs[n]&&abs[n].desc)||'';}
+      updateHPBar();
+    }
+
+    function saveCharacter(){
+      if(!currentUser)return;
+      var c=profileCache.character;
+      c.name=$('char-name').value;c.cls=$('char-class').value;
+      c.level=parseInt($('char-level').value,10)||1;c.ac=parseInt($('char-ac').value,10)||10;
+      c.ini=parseInt($('char-ini').value,10)||0;c.speed=parseInt($('char-speed').value,10)||30;
+      c.hpCur=parseInt($('hp-current').value,10)||0;c.hpMax=parseInt($('hp-max').value,10)||1;
+      c.attrs={};var a=document.querySelectorAll('.attr');
+      for(var i=0;i<a.length;i++)c.attrs[a[i].getAttribute('data-key')]=parseInt(a[i].value,10)||10;
+      c.skills={};var sk=document.querySelectorAll('.skill');
+      for(var j=0;j<sk.length;j++)c.skills[sk[j].getAttribute('data-key')]=sk[j].checked;
+      var lvl=0,inf=document.querySelectorAll('.infection');
+      for(var l=0;l<inf.length;l++)if(inf[l].checked)lvl=Math.max(lvl,parseInt(inf[l].getAttribute('data-level'),10));
+      c.infection=lvl;
+      c.conditions={};var co=document.querySelectorAll('.cond');
+      for(var m=0;m<co.length;m++)c.conditions[co[m].getAttribute('data-key')]=co[m].checked;
+      c.abilities=[];var ats=document.querySelectorAll('.ability-title');var ads=document.querySelectorAll('.ability-desc');
+      for(var n=0;n<3;n++)c.abilities[n]={title:(ats[n]&&ats[n].value)||'',desc:(ads[n]&&ads[n].value)||''};
+      persist();flash('char-msg','— SAVED —');
+    }
+
+    function updateMod(k,v){
+      var m=Math.floor(((parseInt(v,10)||10)-10)/2);
+      var el=$('mod-'+k);if(el)el.innerHTML=m>=0?'(+'+m+')':'('+m+')';
+    }
+
+    var invBuilt=false;
+    function buildInventoryGrid(){
+      if(invBuilt)return;invBuilt=true;
+      var frag=document.createDocumentFragment();
+      for(var i=0;i<items.length;i++){
+        var it=items[i];var slot=document.createElement('div');
+        slot.className='inv-slot';slot.setAttribute('data-index',i);
+        slot.innerHTML='<div class="inv-num">'+(i+1)+'</div><div class="inv-icon">'+it.icon+'</div><div class="inv-name">'+it.name+'</div><input class="inv-qty" data-id="'+it.id+'" type="number" min="0" value="'+it.qty+'" '+(it.editable?'':'readonly')+'>';
+        frag.appendChild(slot);
+      }
+      $('inventory-grid').appendChild(frag);
+    }
+
+    function loadInventory(){
+      if(!currentUser)return;
+      buildInventoryGrid();
+      var q=profileCache.inventory.qty||defaultInv();
+      $('lir-money').value=profileCache.inventory.money||0;
+      var inputs=document.querySelectorAll('.inv-qty');
+      for(var i=0;i<inputs.length;i++){var id=inputs[i].getAttribute('data-id');inputs[i].value=q[id]!==undefined?q[id]:0;}
+      var slots=document.querySelectorAll('.inv-slot');
+      for(var j=0;j<slots.length;j++)slots[j].classList.toggle('active',j===selectedItem);
+      showItemDetail(selectedItem);
+    }
+
+    function showItemDetail(idx){
+      selectedItem=idx||0;var it=items[selectedItem];if(!it)return;
+      var q=currentUser&&profileCache?profileCache.inventory.qty:{};
+      var amount=q[it.id]!==undefined?q[it.id]:it.qty;
+      $('detail-icon').innerHTML=it.icon;$('detail-name').innerHTML=it.name;
+      var h='<div class="detail-line"><b>TYPE</b><span>'+it.type+'</span></div><div class="detail-line"><b>DAMAGE</b><span>'+it.damage+'</span></div>';
+      if(it.roll)h+='<div class="detail-line"><b>ROLL</b><span>'+it.roll+'</span></div>';
+      h+='<div class="detail-line"><b>CRIT</b><span>'+it.crit+'</span></div><div class="detail-line"><b>MAG</b><span>'+it.mag+'</span></div><div class="detail-line"><b>RANGE</b><span>'+it.range+'</span></div><div class="detail-line"><b>QTY</b><span>'+amount+'</span></div>';
+      if(it.value)h+='<div class="detail-line"><b>VALUE</b><span>'+it.value+' LIR</span></div>';
+      $('detail-lines').innerHTML=h;$('detail-desc').innerHTML=it.desc;
+      $('amount-note').innerHTML=it.editable?'Amount editable in slot.':'Fixed slot.';
+      var slots=document.querySelectorAll('.inv-slot');
+      for(var i=0;i<slots.length;i++)slots[i].classList.toggle('active',i===selectedItem);
+    }
+
+    function loadNotes(){
+      if(!currentUser)return;
+      $('note-title').innerHTML='DAY '+currentDay;
+      $('note-text').value=(profileCache.notes&&profileCache.notes[currentDay])||'';
+    }
+
+    function saveNote(){
+      if(!currentUser)return;
+      if(!profileCache.notes)profileCache.notes={};
+      profileCache.notes[currentDay]=$('note-text').value;
+      persist();flash('note-msg','— NOTE SAVED —');
+    }
+
+    var flashTimer=null;
+    function flash(id,msg){
+      var el=$(id);if(!el)return;el.innerHTML=msg;
+      if(flashTimer)clearTimeout(flashTimer);
+      flashTimer=setTimeout(function(){el.innerHTML='';},1500);
+    }
+
+    function initUI(){
+      var frag,el,i;
+      frag=document.createDocumentFragment();
+      for(i=0;i<skills.length;i++){el=document.createElement('label');el.innerHTML='<input class="skill" type="checkbox" data-key="'+skills[i]+'"> '+skills[i];frag.appendChild(el);}
+      $('skill-box').appendChild(frag);
+      frag=document.createDocumentFragment();
+      for(i=0;i<attrs.length;i++){el=document.createElement('div');el.className='stat';el.innerHTML='<span>'+attrs[i]+'</span><input class="attr" data-key="'+attrs[i]+'" type="number" value="10"><span id="mod-'+attrs[i]+'">(+0)</span>';frag.appendChild(el);}
+      $('attr-box').appendChild(frag);
+      frag=document.createDocumentFragment();
+      for(i=1;i<=5;i++){el=document.createElement('label');el.innerHTML='<input class="infection" type="checkbox" data-level="'+i+'"> Lvl '+i+'<br><span class="small">'+infDesc[i]+'</span>';frag.appendChild(el);}
+      $('infection-box').appendChild(frag);
+      frag=document.createDocumentFragment();
+      for(i=0;i<conditions.length;i++){el=document.createElement('label');el.innerHTML='<input class="cond" type="checkbox" data-key="'+conditions[i]+'"> '+conditions[i]+'<br><span class="small">'+condDesc[conditions[i]]+'</span>';frag.appendChild(el);}
+      $('condition-box').appendChild(frag);
+      frag=document.createDocumentFragment();
+      for(i=1;i<=12;i++){el=document.createElement('button');el.className='btn day';el.setAttribute('data-day',i);el.textContent='DAY '+i;frag.appendChild(el);}
+      $('day-list').appendChild(frag);
+    }
+
+    initUI();
+    $('login-btn').onclick=handleLogin;
+    $('password').onkeydown=function(e){if((e||window.event).keyCode===13)handleLogin();};
+    $('save-character').onclick=saveCharacter;
+    $('save-note').onclick=saveNote;
+    for(var ni=0;ni<navEls.length;ni++){navEls[ni].onclick=function(){var tab=this.getAttribute('data-tab');if(!currentUser&&tab!=='login')return;show(tab);};}
+
+    document.addEventListener('input',function(e){
+      var t=e.target,cn=' '+(t.className||'')+' ';
+      if(cn.indexOf(' attr ')>-1)updateMod(t.getAttribute('data-key'),t.value);
+      if(t.id==='hp-current'||t.id==='hp-max')updateHPBar();
+    });
+
+    document.addEventListener('change',function(e){
+      var t=e.target,cn=' '+(t.className||'')+' ';
+      if(t.id==='lir-money'){profileCache.inventory.money=parseInt(t.value,10)||0;persist();return;}
+      if(cn.indexOf(' inv-qty ')>-1){profileCache.inventory.qty[t.getAttribute('data-id')]=parseInt(t.value,10)||0;persist();showItemDetail(selectedItem);return;}
+      if(cn.indexOf(' infection ')>-1){
+        var lvl=parseInt(t.getAttribute('data-level'),10);
+        var all=document.querySelectorAll('.infection');
+        for(var i=0;i<all.length;i++){var n=parseInt(all[i].getAttribute('data-level'),10);if(t.checked&&n<=lvl)all[i].checked=true;if(!t.checked&&n>=lvl)all[i].checked=false;}
+      }
+    });
+
+    document.addEventListener('click',function(e){
+      var t=e.target;
+      while(t&&t!==document){if(t.getAttribute&&t.getAttribute('data-index')!==null&&t.className&&(' '+t.className+' ').indexOf(' inv-slot ')>-1)break;t=t.parentNode;}
+      if(t&&t!==document)showItemDetail(parseInt(t.getAttribute('data-index'),10)||0);
+    });
+
+    document.addEventListener('keydown',function(e){
+      e=e||window.event;var t=e.target||e.srcElement;
+      if(e.keyCode===13&&t){var cn=' '+(t.className||'')+' ';if(t.id==='lir-money'||cn.indexOf(' inv-qty ')>-1)if(t.blur)t.blur();}
+    });
+
+    var days=document.querySelectorAll('.day');
+    for(var di=0;di<days.length;di++)days[di].onclick=function(){currentDay=this.getAttribute('data-day');loadNotes();};
+
+  })();
+  </script>
+</body>
+</html>
